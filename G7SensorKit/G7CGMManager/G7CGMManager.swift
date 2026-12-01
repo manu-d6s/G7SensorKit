@@ -93,6 +93,8 @@ public class G7CGMManager: CGMManager {
     /// The unfinished-pairing alert is up; retracted at the next reading.
     private var pairingUnfinishedAlertPending = false
     private var staleBondAlertPending = false
+    /// Encryption timeouts on the sensor's link since its last reading.
+    private var encryptionTimeouts = 0
 
     /// Off: a connection without a key doesn't start pairing. On by default; a watch app turns it on only
     /// while it is in front, so the system's pairing request can show.
@@ -1488,9 +1490,15 @@ extension G7CGMManager: G7SensorDelegate {
                 issueLifecycleAlert(.connectionRefused)
             }
         }
-        if Self.isStaleBond(error), !staleBondAlertPending {
-            staleBondAlertPending = true
-            issueLifecycleAlert(.bluetoothBondStale)
+        if Self.isStaleBond(error) {
+            // one encryption timeout also comes from a link another device holds: only a second one with no reading
+            // in between is a stale bond. Removed pairing information is one at once.
+            let timedOut = (error as NSError).code == CBError.Code.encryptionTimedOut.rawValue
+            if timedOut { encryptionTimeouts += 1 }
+            if !timedOut || encryptionTimeouts >= 2, !staleBondAlertPending {
+                staleBondAlertPending = true
+                issueLifecycleAlert(.bluetoothBondStale)
+            }
         }
         logDeviceCommunication("Sensor error \(error)", type: .error)
     }
@@ -1503,6 +1511,7 @@ extension G7CGMManager: G7SensorDelegate {
             }
             retractLifecycleAlert(.connectionRefused)
         }
+        encryptionTimeouts = 0
         if staleBondAlertPending {
             staleBondAlertPending = false
             retractLifecycleAlert(.bluetoothBondStale)

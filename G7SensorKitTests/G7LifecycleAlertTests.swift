@@ -272,6 +272,43 @@ class G7LifecycleAlertManagerTests: XCTestCase {
         XCTAssertTrue(recorder.retracted.contains { $0.alertIdentifier == G7LifecycleAlert.bluetoothBondStale.rawValue })
     }
 
+    func testOneEncryptionTimeoutBetweenReadingsIsNoStaleBond() {
+        var state = G7CGMManagerState()
+        state.sessionMode = .direct
+        state.sensorID = "DXCM99"
+        state.activatedAt = Date(timeIntervalSinceNow: -3600)
+        let manager = makeManager(state: state)
+        let encryption = NSError(domain: CBErrorDomain, code: CBError.Code.encryptionTimedOut.rawValue)
+        func issued() -> Int {
+            settle()
+            return recorder.issued.filter { $0.identifier.alertIdentifier == G7LifecycleAlert.bluetoothBondStale.rawValue }.count
+        }
+
+        manager.sensor(manager.sensor, didError: encryption)
+        XCTAssertEqual(issued(), 0)
+        // a reading in between starts the count again
+        manager.sensor(manager.sensor, didRead: okReading)
+        manager.sensor(manager.sensor, didError: encryption)
+        XCTAssertEqual(issued(), 0)
+        manager.sensor(manager.sensor, didError: encryption)
+        XCTAssertEqual(issued(), 1)
+    }
+
+    func testRemovedPairingInformationIsAStaleBondAtOnce() {
+        var state = G7CGMManagerState()
+        state.sessionMode = .direct
+        state.sensorID = "DXCM99"
+        state.activatedAt = Date(timeIntervalSinceNow: -3600)
+        let manager = makeManager(state: state)
+
+        manager.sensor(
+            manager.sensor,
+            didError: NSError(domain: CBErrorDomain, code: CBError.Code.peerRemovedPairingInformation.rawValue)
+        )
+        settle()
+        XCTAssertEqual(recorder.issued.filter { $0.identifier.alertIdentifier == G7LifecycleAlert.bluetoothBondStale.rawValue }.count, 1)
+    }
+
     func testPairingIsAllowedUnlessTheHostSaysOtherwise() {
         let manager = makeManager(state: G7CGMManagerState())
         XCTAssertTrue(manager.pairingAllowed)
