@@ -118,7 +118,9 @@ struct G7NextSensorView: View {
 
                 Section(
                     header: Text(LocalizedString("Session", comment: "Section header for the next sensor's session dates")),
-                    footer: Text(LocalizedString("The current sensor keeps giving readings. This sensor takes over at its first reading after warmup.", comment: "Footer of the next sensor page explaining when it takes over"))
+                    footer: Text(next.failedAt == nil
+                        ? LocalizedString("The current sensor keeps giving readings. This sensor takes over at its first reading after warmup.", comment: "Footer of the next sensor page explaining when it takes over")
+                        : LocalizedString("This sensor will not take over. The current sensor stays in use; discard this one and pair a new sensor.", comment: "Footer of the next sensor page after it failed"))
                 ) {
                     LabeledValueView(
                         label: LocalizedString("Paired", comment: "Row label for when the sensor was paired"),
@@ -130,7 +132,7 @@ struct G7NextSensorView: View {
                             value: dateFormatter.string(from: activatedAt)
                         )
                     }
-                    if let warmupEnd = next.warmupEnd {
+                    if next.failedAt == nil, let warmupEnd = next.warmupEnd {
                         LabeledValueView(
                             label: LocalizedString("Warmup Done", comment: "Row label for when the next sensor's warmup completes"),
                             value: dateFormatter.string(from: warmupEnd)

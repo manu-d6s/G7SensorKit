@@ -140,6 +140,9 @@
     "The current sensor keeps giving readings. This sensor takes over at its first reading after warmup." : {
       "comment" : "Footer of the next sensor page explaining when it takes over"
     },
+    "This sensor will not take over. The current sensor stays in use; discard this one and pair a new sensor." : {
+      "comment" : "Footer of the next sensor page after it failed"
+    },
     "Warmup Done" : {
       "comment" : "Row label for when the next sensor's warmup completes"
     },
