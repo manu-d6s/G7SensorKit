@@ -276,6 +276,8 @@ public struct G7NextSensor: RawRepresentable, Equatable {
     /// From the standby's readings.
     public var activatedAt: Date?
     public var latestReading: G7GlucoseMessage?
+    /// The warmup length the sensor reported.
+    public var warmupDuration: TimeInterval?
     /// When it first reported a failure. The user decides whether to discard it.
     public var failedAt: Date?
 
@@ -305,6 +307,7 @@ public struct G7NextSensor: RawRepresentable, Equatable {
         )
         activatedAt = rawValue["activatedAt"] as? Date
         latestReading = (rawValue["latestReading"] as? Data).flatMap(G7GlucoseMessage.init(data:))
+        warmupDuration = rawValue["warmupDuration"] as? TimeInterval
         failedAt = rawValue["failedAt"] as? Date
     }
 
@@ -319,6 +322,7 @@ public struct G7NextSensor: RawRepresentable, Equatable {
         raw["peripheralIdentifier"] = peripheralIdentifier?.uuidString
         raw["activatedAt"] = activatedAt
         raw["latestReading"] = latestReading?.data
+        raw["warmupDuration"] = warmupDuration
         raw["failedAt"] = failedAt
         return raw
     }

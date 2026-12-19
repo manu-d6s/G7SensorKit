@@ -13,20 +13,17 @@ import SwiftUI
 enum G7NextSensorProgress: Equatable {
     /// Not heard from yet, so its start and warmup are unknown.
     case waitingForFirstReading
-    case warmingUp(until: Date)
+    case warmingUp(until: Date, length: TimeInterval)
     /// Warmed up; its first reliable reading switches the session over.
     case takingOver
     case failed(at: Date)
-
-    /// The next sensor's own warmup length is not read; every G7 model warms up for about the same time.
-    static let warmupDuration = G7Sensor.defaultWarmupDuration
 
     init(_ next: G7NextSensor, now: Date = Date()) {
         if let failedAt = next.failedAt {
             self = .failed(at: failedAt)
         } else if let warmupEnd = next.warmupEnd {
             if next.latestReading?.algorithmState.isInWarmup == true, warmupEnd > now {
-                self = .warmingUp(until: warmupEnd)
+                self = .warmingUp(until: warmupEnd, length: next.warmupLength)
             } else {
                 self = .takingOver
             }
@@ -37,10 +34,10 @@ enum G7NextSensorProgress: Equatable {
 
     /// How far the warmup has got, for the progress bar.
     func warmupFraction(now: Date = Date()) -> Double? {
-        guard case .warmingUp(let until) = self else {
+        guard case .warmingUp(let until, let length) = self else {
             return nil
         }
-        return 1 - max(0, until.timeIntervalSince(now)) / Self.warmupDuration
+        return 1 - max(0, until.timeIntervalSince(now)) / length
     }
 
     private static let remainingFormatter: DateComponentsFormatter = {
@@ -59,8 +56,13 @@ enum G7NextSensorProgress: Equatable {
 }
 
 extension G7NextSensor {
+    /// As the sensor reported it, or the G7's until it has.
+    var warmupLength: TimeInterval {
+        warmupDuration ?? G7Sensor.defaultWarmupDuration
+    }
+
     var warmupEnd: Date? {
-        activatedAt?.addingTimeInterval(G7NextSensorProgress.warmupDuration)
+        activatedAt?.addingTimeInterval(warmupLength)
     }
 
     /// When the sensor sent its latest reading.
@@ -198,7 +200,7 @@ struct G7NextSensorView: View {
                     Text(progressLabel(progress))
                         .foregroundColor(isFailed(progress) ? guidanceColors.critical : .secondary)
                     Spacer()
-                    if case .warmingUp(let until) = progress {
+                    if case .warmingUp(let until, _) = progress {
                         Text(G7NextSensorProgress.remainingWarmup(until: until, now: context.date))
                             .font(.system(size: 28, weight: .bold))
                     }

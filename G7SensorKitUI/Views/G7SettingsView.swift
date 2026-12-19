@@ -360,7 +360,7 @@ struct G7SettingsView: View {
         case .waitingForFirstReading:
             Text(LocalizedString("Waiting for first reading", comment: "Sensor card label after pairing, before the first reading"))
                 .foregroundColor(.secondary)
-        case .warmingUp(let until):
+        case .warmingUp(let until, _):
             Text(String(format: LocalizedString("Warmup done in %1$@", comment: "Next sensor row value while it warms up (1: remaining time, e.g. 18 min)"), G7NextSensorProgress.remainingWarmup(until: until, now: now)))
                 .foregroundColor(.secondary)
         case .takingOver:
